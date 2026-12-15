@@ -16,4 +16,4 @@ just doc-pages
 
 To build **API Reference** run `dev/generate-api-ref.R`. This will clone all of the repositories and build the documentation using pkgdown and some other magic. 
 
-To build all other documentation run `dev/generate-docs.R`. This will render `.qmd` files using R Markdown and perform syntax hilighting with downlit. 
+To build all other documentation run `dev/generate-docs.R`. This will render `.qmd` files to GitHub-flavored Markdown using R Markdown.

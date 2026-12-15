@@ -6,8 +6,7 @@
 #' It will convert the :::{.class-name} into a <div class="class-name"> which is respected
 #' by the markdown rendered we are using. Additionally, if there is any need to have a specific
 #' working directory when rendering it, pass it into the `work_dir` path. This shouldn't be
-#' necessary. Additionally, the {downlit} package is used to add automatic hyperlinking for us
-#' like we would expect using {pkgdown}
+#' necessary. Code chunks are left as plain ```r fenced blocks.
 #'
 #' @param in_path a document to render. Uses {rmarkdown}
 #' @param out_path the output filename. Should end in `.md`
@@ -43,23 +42,7 @@ render_qmd_to_md <- function(in_path, out_path, work_dir = dirname(in_path)) {
     envir = new.env()
   )
 
-  # create the output markdown file so that downlit can write to it
-  file.create(out_path)
-
-  md_body <- NULL
-  # add autolinking and syntax highlighting (we will have to choose colors manually later)
-  cli::cli_progress_step("Applying downlit autolinking")
-  tryCatch(
-    {
-      downlit::downlit_md_path(tmp, out_path = out_path)
-      md_body <- readLines(out_path)
-    },
-    error = function(e) {
-      cli::cli_alert_danger("Failed to apply downlit to {.file {in_path}}")
-      md_body <<- readLines(tmp)
-      # file.copy(tmp, out_path, TRUE)
-    }
-  )
+  md_body <- readLines(tmp)
   cli::cli_progress_step("Writing {.file {out_path}}")
   final_content <- c(md_header, "", md_body)
   writeLines(final_content, out_path)

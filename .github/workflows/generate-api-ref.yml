@@ -106,7 +106,6 @@ jobs:
           packages: |
             any::rmarkdown
             any::knitr
-            any::downlit
             any::fs
             any::cli
             any::zip
