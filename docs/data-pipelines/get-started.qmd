@@ -1,0 +1,141 @@
+---
+title: Get started
+uid: data-pipelines-get-started
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(eval = FALSE)
+```
+
+[ArcGIS Data Pipelines](https://doc.arcgis.com/en/data-pipelines/latest/get-started/about-data-pipelines.htm) automate data workflows using a visual editor. You can run Data Pipelines from the ArcGIS user interface or from one of the ArcGIS SDKs, including the R-ArcGIS Bridge.
+
+The `{arcgisutils}` package lets you work with Data Pipelines that already exist. It provides these functions:
+
+| Function | What it does |
+| -------- | ------------ |
+| `arc_pipeline_submit()` | Starts a new run of a Data Pipeline. |
+| `arc_pipeline_list()` | Lists the Data Pipeline runs you can see. |
+| `arc_pipeline_run()` | Gets the details of a run, including its status. |
+| `arc_pipeline_results()` | Gets the results and messages of a run. |
+| `arc_pipeline_cancel()` | Cancels a run. |
+
+## Authenticate
+
+You need to be signed in to use Data Pipelines.
+
+```{r}
+library(arcgisutils)
+
+set_arc_token(auth_user())
+```
+
+## Find your pipelines
+
+You can find a Data Pipeline in ArcGIS or with the search functions in `{arcgisutils}`. For example, use `search_items()` to find all of your Data Pipelines.
+
+```{r}
+search_items(
+  item_type = "Data Pipeline",
+  owner = Sys.getenv("ARCGIS_USER")
+)
+```
+
+Once you have the item ID of a Data Pipeline, pass it to `arc_item()` to get a reference to it.
+
+```{r}
+pipeline <- arc_item("242bf825b37a453fa7a19e6cabe60cd2")
+pipeline
+```
+
+## Start a pipeline
+
+To start a run, pass the Data Pipeline item to `arc_pipeline_submit()`. Each run uses credits until it finishes.
+
+```{r}
+pl_run <- arc_pipeline_submit(pipeline)
+pl_run
+#> <arcgisutils::PipelineRun>
+#>  @ id               : chr "5c169dd944cf44a1a8385cd81863d34b"
+#>  @ username         : chr "jparry_geosaurus"
+#>  @ computeResourceId: chr "6e48553b6cd6404b92bccadd1081363b"
+#>  @ status           : chr "submitted"
+#>  @ itemId           : chr "242bf825b37a453fa7a19e6cabe60cd2"
+#>  @ timeoutInMinutes : int 120
+#>  @ submittedAt      : chr "2026-10-29T17:21:56.5534716Z"
+```
+
+To see the Data Pipeline runs you have access to, use `arc_pipeline_list()`.
+
+```{r}
+arc_pipeline_list()
+```
+
+## Check on a run
+
+To get the latest status of a run, pass it to `arc_pipeline_run()`. When the run finishes, its status changes to `"completed"`.
+
+```{r}
+arc_pipeline_run(pl_run)
+#> <arcgisutils::PipelineRun>
+#>  @ id               : chr "f8c58799d8f34836abed1252026d63ba"
+#>  @ username         : chr "jparry_geosaurus"
+#>  @ computeResourceId: chr "4b3356190ec14838bcabd993c0d47056"
+#>  @ status           : chr "completed"
+#>  @ itemId           : chr "242bf825b37a453fa7a19e6cabe60cd2"
+#>  @ timeoutInMinutes : int 120
+#>  @ submittedAt      : chr "2026-10-29T17:10:11.4553551Z"
+#>  @ runningAt        : chr "2026-10-29T17:10:21.2797967Z"
+#>  @ completedAt      : chr "2026-10-29T17:11:18.8498543Z"
+#>  @ terminatedAt     : chr "2026-10-29T17:11:18.8498543Z"
+```
+
+If you need to stop a run before it finishes, use `arc_pipeline_cancel()`. ArcGIS cancels the run in the background, so check `arc_pipeline_run()` to confirm it stopped.
+
+```{r}
+arc_pipeline_cancel(pl_run)
+```
+
+## Fetch the results
+
+Once a run is complete, use `arc_pipeline_results()` to see what it did. The `messages` element lists everything the run wrote to its log, and `results$outputs` lists the items it created or updated.
+
+```{r}
+res <- arc_pipeline_results(pl_run)
+res
+#> $id
+#> [1] "f8c58799d8f34836abed1252026d63ba"
+#>
+#> $status
+#> [1] "completed"
+#>
+#> $messages
+#> # A data frame: 4 × 5
+#>   type    messageCode message                                                   path  params
+#> * <chr>   <chr>       <chr>                                                     <chr> <list>
+#> 1 info    ADP_102243  The item already exists. Overwriting the existing item.   1a18… <named list>
+#> 2 warning ADP_102251  Enabling overwrite if the item already exists is only re… 1a18… <named list>
+#> 3 info    ADP_102094  Writing records.                                          1a18… <named list>
+#> 4 info    ADP_102100  Completed. Number of records written to the output: 4186. 1a18… <named list>
+#>
+#> $version
+#> [1] "2.0"
+#>
+#> $results
+#> $results$outputs
+#> # A data frame: 1 × 2
+#>   itemId                           nodeId
+#> * <chr>                            <chr>
+#> 1 8fa43f0ece2140c48396008850dce35f 1a1887ad2e72
+```
+
+In this example, the pipeline wrote its output to an item. Pass the output's item ID to `arc_item()` to get a reference to it.
+
+```{r}
+arc_item(res$results$outputs$itemId)
+#> <PortalItem<Parquet Feature Layer>>
+#> id: 8fa43f0ece2140c48396008850dce35f
+#> title: pipeline-parquet-test
+#> owner: jparry_geosaurus
+```
+
+The pipeline wrote its output to a Parquet Feature Layer.
